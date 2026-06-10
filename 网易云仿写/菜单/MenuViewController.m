@@ -138,23 +138,6 @@
     NSLog(@"点击了：%@", self.titles[indexPath.row]);
 }
 
-- (void)changeMode {
-
-    UIWindow *window = UIApplication.sharedApplication.windows.firstObject;
-
-    if (window.overrideUserInterfaceStyle == UIUserInterfaceStyleDark) {
-
-        window.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;
-
-        [self.light setTitle:@"切换深色模式" forState:UIControlStateNormal];
-
-    } else {
-
-        window.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
-        [self.light setTitle:@"切换浅色模式" forState:UIControlStateNormal];
-    }
-}
-
 - (void)changeSwitch:(UISwitch *)sender {
     
     UIWindow *window = UIApplication.sharedApplication.windows.firstObject;
@@ -167,10 +150,5 @@
 }
 
 - (void) nameClick {
-    UIWindow *window = UIApplication.sharedApplication.windows.firstObject;
-    UITabBarController *tab = (UITabBarController *)window.rootViewController;
-    UINavigationController *nav = (UINavigationController *)tab.selectedViewController;
-    MyViewController *vc = [[MyViewController alloc] init];
-    [nav pushViewController:vc animated:YES];
 }
 @end

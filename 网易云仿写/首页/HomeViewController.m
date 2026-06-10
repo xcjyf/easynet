@@ -74,7 +74,7 @@
 - (void) setupScrollView {
     self.scrollView = [[UIScrollView alloc] init];
     self.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
-    self.scrollView.showsVerticalScrollIndicator = YES;
+    self.scrollView.showsVerticalScrollIndicator = NO;
     self.scrollView.alwaysBounceVertical = YES;
     [self.view addSubview:self.scrollView];
     
@@ -295,8 +295,7 @@
 - (UICollectionViewCell *)collectionView:(UICollectionView *)collectionView cellForItemAtIndexPath:(NSIndexPath *)indexPath {
     
     if (collectionView == self.collectionView3) {
-        CellViewController2 *cell = [collectionView dequeueReusableCellWithReuseIdentifier:@"CellViewController2"
-                                                                                  forIndexPath:indexPath];
+        CellViewController2 *cell = [collectionView dequeueReusableCellWithReuseIdentifier:@"CellViewController2" forIndexPath:indexPath];
         NSArray *songs = self.songGroups[indexPath.item];
         [cell configureWithSongs:songs];
             return cell;
@@ -325,41 +324,67 @@
 }
 
 - (void)menuClick {
-    if ([self.view viewWithTag:9999]) {
+
+    UIView *existView = [self.tabBarController.view viewWithTag:9999];
+    if (existView) {
+        [self closeMenu];
         return;
     }
+
+    CGFloat navHeight = CGRectGetMaxY(self.navigationController.navigationBar.frame);
     CGFloat width = [UIScreen mainScreen].bounds.size.width * 0.8;
-    CGFloat height = [UIScreen mainScreen].bounds.size.height;
-    UIView *backgroundView = [[UIView alloc] initWithFrame:self.view.bounds];
-    backgroundView.backgroundColor = [[UIColor blackColor]  colorWithAlphaComponent:0.0];
+
+    UIView *backgroundView = [[UIView alloc] initWithFrame:CGRectMake(0,
+                                                                      navHeight,
+                                                                      self.tabBarController.view.bounds.size.width,
+                                                                      self.tabBarController.view.bounds.size.height - navHeight)];
+
+    backgroundView.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.0];
     backgroundView.tag = 9999;
-    [self.view addSubview:backgroundView];
+
+    [self.tabBarController.view addSubview:backgroundView];
+
     MenuViewController *menuVC = [[MenuViewController alloc] init];
-    [self addChildViewController:menuVC];
-    menuVC.view.frame = CGRectMake(0, 0, width, height);
-    menuVC.view.layer.cornerCurve =  kCACornerCurveContinuous;
+    [self.tabBarController addChildViewController:menuVC];
+
+    menuVC.view.frame = CGRectMake(0,
+                                   0,
+                                   width,
+                                   backgroundView.bounds.size.height);
+
+    menuVC.view.layer.cornerCurve = kCACornerCurveContinuous;
     menuVC.view.clipsToBounds = YES;
     menuVC.view.transform = CGAffineTransformMakeTranslation(-width, 0);
+
     [backgroundView addSubview:menuVC.view];
-    [menuVC didMoveToParentViewController:self];
+    [menuVC didMoveToParentViewController:self.tabBarController];
+
     UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(closeMenu)];
     tap.delegate = self;
     [backgroundView addGestureRecognizer:tap];
+
     UISwipeGestureRecognizer *leftSwipe = [[UISwipeGestureRecognizer alloc] initWithTarget:self action:@selector(closeMenu)];
     leftSwipe.direction = UISwipeGestureRecognizerDirectionLeft;
     [menuVC.view addGestureRecognizer:leftSwipe];
+
     [UIView animateWithDuration:0.35 animations:^{
-        backgroundView.backgroundColor = [[UIColor blackColor]  colorWithAlphaComponent:0.3];
+        backgroundView.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.3];
         menuVC.view.transform = CGAffineTransformIdentity;
     }];
 }
 
 - (void)closeMenu {
-    UIView *backgroundView = [self.view viewWithTag:9999];
+    UIView *backgroundView = [self.tabBarController.view viewWithTag:9999];
     if (!backgroundView) {
         return;
     }
-    MenuViewController *menuVC = self.childViewControllers.lastObject;
+    MenuViewController *menuVC = nil;
+    for (UIViewController *vc in self.tabBarController.childViewControllers) {
+        if ([vc isKindOfClass:[MenuViewController class]]) {
+            menuVC = (MenuViewController *)vc;
+            break;
+        }
+    }
     CGFloat width = [UIScreen mainScreen].bounds.size.width * 0.8;
     [UIView animateWithDuration:0.25 delay:0 options:UIViewAnimationOptionCurveEaseInOut animations:^{
         backgroundView.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.0];

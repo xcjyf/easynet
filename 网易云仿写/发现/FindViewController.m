@@ -45,11 +45,15 @@
     [self setsou];
     [self setsetting];
 
+    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(hideKeyboard)];
+    tap.cancelsTouchesInView = NO;
+    [self.view addGestureRecognizer:tap];
+
 }
 
 - (void) setupScrollView {
     self.scrollView = [[UIScrollView alloc] init];
-    self.scrollView.showsVerticalScrollIndicator = YES;
+    self.scrollView.showsVerticalScrollIndicator = NO;
     self.scrollView.alwaysBounceVertical = YES;
     [self.view addSubview:self.scrollView];
     
@@ -190,25 +194,28 @@
 
 
 - (void)menuClick {
-    if ([self.view viewWithTag:9999]) {
+    UIView *existView = [self.tabBarController.view viewWithTag:9999];
+    if (existView) {
+        [self closeMenu];
         return;
     }
     CGFloat width = [UIScreen mainScreen].bounds.size.width * 0.8;
-    CGFloat height = [UIScreen mainScreen].bounds.size.height;
-    UIView *backgroundView = [[UIView alloc] initWithFrame:self.view.bounds];
+    CGFloat navHeight = CGRectGetMaxY(self.navigationController.navigationBar.frame);
+    CGFloat height = self.tabBarController.view.bounds.size.height - navHeight;
+    UIView *backgroundView = [[UIView alloc] initWithFrame:CGRectMake(0, navHeight, self.tabBarController.view.bounds.size.width, self.tabBarController.view.bounds.size.height - navHeight)];
     backgroundView.backgroundColor = [[UIColor blackColor]  colorWithAlphaComponent:0.0];
     backgroundView.tag = 9999;
-    [self.view addSubview:backgroundView];
+    [self.tabBarController.view addSubview:backgroundView];
     MenuViewController *menuVC =
     [[MenuViewController alloc] init];
-    [self addChildViewController:menuVC];
+    [self.tabBarController addChildViewController:menuVC];
     menuVC.view.frame = CGRectMake(0, 0, width, height);
     menuVC.view.layer.cornerCurve =  kCACornerCurveContinuous;
     menuVC.view.clipsToBounds = YES;
     menuVC.view.transform =
     CGAffineTransformMakeTranslation(-width, 0);
     [backgroundView addSubview:menuVC.view];
-    [menuVC didMoveToParentViewController:self];
+    [menuVC didMoveToParentViewController:self.tabBarController];
     UITapGestureRecognizer *tap =
     [[UITapGestureRecognizer alloc]
      initWithTarget:self
@@ -230,13 +237,18 @@
 
 - (void)closeMenu {
 
-    UIView *backgroundView = [self.view viewWithTag:9999];
+    UIView *backgroundView = [self.tabBarController.view viewWithTag:9999];
 
     if (!backgroundView) {
         return;
     }
-
-    MenuViewController *menuVC = self.childViewControllers.lastObject;
+    MenuViewController *menuVC = nil;
+    for (UIViewController *vc in self.tabBarController.childViewControllers) {
+        if ([vc isKindOfClass:[MenuViewController class]]) {
+            menuVC = (MenuViewController *)vc;
+            break;
+        }
+    }
     CGFloat width = [UIScreen mainScreen].bounds.size.width * 0.8;
 
     [UIView animateWithDuration:0.25 delay:0 options:UIViewAnimationOptionCurveEaseInOut animations:^{
@@ -258,9 +270,15 @@
 
     CGPoint point = [touch locationInView:self.view];
 
-    UIView *backgroundView = [self.view viewWithTag:9999];
+    UIView *backgroundView = [self.tabBarController.view viewWithTag:9999];
 
-    MenuViewController *menuVC = self.childViewControllers.lastObject;
+    MenuViewController *menuVC = nil;
+    for (UIViewController *vc in self.tabBarController.childViewControllers) {
+        if ([vc isKindOfClass:[MenuViewController class]]) {
+            menuVC = (MenuViewController *)vc;
+            break;
+        }
+    }
 
     CGPoint pointInMenu =
     [backgroundView convertPoint:point toView:menuVC.view];
@@ -272,7 +290,11 @@
     return YES;
 }
 
+- (void)hideKeyboard {
+    [self.navigationController.view endEditing:YES];
+}
+
 - (void) searchClick {
-    
+    [self.navigationController.view endEditing:YES];
 }
 @end

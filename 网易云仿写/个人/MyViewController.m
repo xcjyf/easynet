@@ -60,6 +60,7 @@
     self.tableView.delegate = self;
     self.tableView.dataSource = self;
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    self.tableView.showsVerticalScrollIndicator = NO;
     [self.view addSubview:self.tableView];
 }
 
@@ -71,7 +72,7 @@
     self.headerview.layer.cornerRadius = 40;
     self.headerview.clipsToBounds = YES;
     self.headerview.userInteractionEnabled = YES;
-    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(searchClick)];
+    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(avatarClick)];
     [self.headerview addGestureRecognizer:tap];
     [self.tableHeader addSubview:self.headerview];
     [self.headerview mas_makeConstraints:^(MASConstraintMaker *make) {
@@ -217,42 +218,59 @@
 }
 
 - (void)menuClick {
-    if ([self.view viewWithTag:9999]) {
+
+    UIView *existView = [self.tabBarController.view viewWithTag:9999];
+    if (existView) {
+        [self closeMenu];
         return;
     }
+
+    CGFloat navHeight = CGRectGetMaxY(self.navigationController.navigationBar.frame);
     CGFloat width = [UIScreen mainScreen].bounds.size.width * 0.8;
-    CGFloat height = [UIScreen mainScreen].bounds.size.height;
-    UIView *backgroundView = [[UIView alloc] initWithFrame:self.view.bounds];
-    backgroundView.backgroundColor = [[UIColor blackColor]  colorWithAlphaComponent:0.0];
+    CGFloat height = self.tabBarController.view.bounds.size.height - navHeight;
+
+    UIView *backgroundView = [[UIView alloc] initWithFrame:CGRectMake(0, navHeight, self.tabBarController.view.bounds.size.width, height)];
+    backgroundView.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.0];
     backgroundView.tag = 9999;
-    [self.view addSubview:backgroundView];
-    MenuViewController *menuVC =
-    [[MenuViewController alloc] init];
-    [self addChildViewController:menuVC];
+
+    [self.tabBarController.view addSubview:backgroundView];
+
+    MenuViewController *menuVC = [[MenuViewController alloc] init];
+    [self.tabBarController addChildViewController:menuVC];
+
     menuVC.view.frame = CGRectMake(0, 0, width, height);
-    menuVC.view.layer.cornerCurve =  kCACornerCurveContinuous;
+    menuVC.view.layer.cornerCurve = kCACornerCurveContinuous;
     menuVC.view.clipsToBounds = YES;
     menuVC.view.transform = CGAffineTransformMakeTranslation(-width, 0);
+
     [backgroundView addSubview:menuVC.view];
-    [menuVC didMoveToParentViewController:self];
+    [menuVC didMoveToParentViewController:self.tabBarController];
+
     UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(closeMenu)];
     tap.delegate = self;
     [backgroundView addGestureRecognizer:tap];
+
     UISwipeGestureRecognizer *leftSwipe = [[UISwipeGestureRecognizer alloc] initWithTarget:self action:@selector(closeMenu)];
     leftSwipe.direction = UISwipeGestureRecognizerDirectionLeft;
     [menuVC.view addGestureRecognizer:leftSwipe];
+
     [UIView animateWithDuration:0.35 animations:^{
-        backgroundView.backgroundColor = [[UIColor blackColor]  colorWithAlphaComponent:0.3];
+        backgroundView.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.3];
         menuVC.view.transform = CGAffineTransformIdentity;
     }];
 }
-
 - (void)closeMenu {
-    UIView *backgroundView = [self.view viewWithTag:9999];
+    UIView *backgroundView = [self.tabBarController.view viewWithTag:9999];
     if (!backgroundView) {
         return;
     }
-    MenuViewController *menuVC = self.childViewControllers.lastObject;
+    MenuViewController *menuVC = nil;
+    for (UIViewController *vc in self.tabBarController.childViewControllers) {
+        if ([vc isKindOfClass:[MenuViewController class]]) {
+            menuVC = (MenuViewController *)vc;
+            break;
+        }
+    }
     CGFloat width = [UIScreen mainScreen].bounds.size.width * 0.8;
     [UIView animateWithDuration:0.25 delay:0 options:UIViewAnimationOptionCurveEaseInOut animations:^{
         backgroundView.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.0];
@@ -267,9 +285,15 @@
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer
        shouldReceiveTouch:(UITouch *)touch {
-    CGPoint point = [touch locationInView:self.view];
-    UIView *backgroundView = [self.view viewWithTag:9999];
-    MenuViewController *menuVC = self.childViewControllers.lastObject;
+    UIView *backgroundView = [self.tabBarController.view viewWithTag:9999];
+    CGPoint point = [touch locationInView:backgroundView];
+    MenuViewController *menuVC = nil;
+    for (UIViewController *vc in self.tabBarController.childViewControllers) {
+        if ([vc isKindOfClass:[MenuViewController class]]) {
+            menuVC = (MenuViewController *)vc;
+            break;
+        }
+    }
     CGPoint pointInMenu = [backgroundView convertPoint:point toView:menuVC.view];
     if ([menuVC.view pointInside:pointInMenu withEvent:nil]) {
         return NO;
@@ -277,17 +301,21 @@
     return YES;
 }
 
+
+- (void)avatarClick {
+    // 点击头像后的逻辑写在这里
+}
+
 - (void) searchClick {
-    PhotoViewController *vc = [[PhotoViewController alloc] init];
-    __weak typeof(self) weakSelf = self;
-    vc.onSelectImage = ^(UIImage *image) {
-        weakSelf.headerview.image = image;
-    };
-    [self.navigationController pushViewController:vc animated:YES];
 }
 
 
-- (void)segmentClick:(UIButton *)sender {
+-(void)segmentClick:(UIButton *)sender {
+    if (sender == self.currentButton) {
+        return;
+    }
+
+    BOOL showPodcast = (sender.tag == 101);
 
     [self.currentButton setTitleColor:[UIColor grayColor] forState:UIControlStateNormal];
     [sender setTitleColor:[UIColor labelColor] forState:UIControlStateNormal];
@@ -297,13 +325,12 @@
         self.indicatorView.center = CGPointMake(sender.center.x, self.indicatorView.center.y);
     }];
 
-    if (sender.tag == 100) {
-        self.collectionView.hidden = NO;
-        self.podCollectionView.hidden = YES;
-    } else {
-        self.collectionView.hidden = YES;
-        self.podCollectionView.hidden = NO;
-    }
+    UICollectionView *fromView = showPodcast ? self.collectionView : self.podCollectionView;
+    UICollectionView *toView = showPodcast ? self.podCollectionView : self.collectionView;
+
+    UIViewAnimationOptions option = showPodcast ? UIViewAnimationOptionTransitionFlipFromRight : UIViewAnimationOptionTransitionFlipFromLeft;
+
+    [UIView transitionFromView:fromView toView:toView duration:0.35 options:option | UIViewAnimationOptionShowHideTransitionViews completion:nil];
 }
 
 - (CGSize)collectionView:(UICollectionView *)collectionView layout:(UICollectionViewLayout *)collectionViewLayout sizeForItemAtIndexPath:(NSIndexPath *)indexPath {
